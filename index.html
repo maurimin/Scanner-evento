@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>Scanner TEST — Evento 50 Anni</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#334155;
+  --gold:#c9a84c;--text:#f1f5f9;--muted:#94a3b8;
+  --ok:#10b981;--ok-bg:rgba(2,44,34,.97);
+  --err:#ef4444;--err-bg:rgba(44,10,10,.97);
+  --warn:#f59e0b;--warn-bg:rgba(44,26,0,.97);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100dvh}
+
+/* header */
+#header{background:var(--surface);padding:max(env(safe-area-inset-top),12px) 16px 12px;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(201,168,76,.25);flex-shrink:0}
+#header h1{font-size:15px;font-weight:600;color:var(--gold)}
+.test-badge{background:#7c3aed;color:#fff;font-size:10px;font-weight:700;
+  padding:3px 8px;border-radius:20px;letter-spacing:.5px}
+#cnt{font-size:13px;font-weight:600;color:var(--ok)}
+#cnt span{font-size:10px;font-weight:400;color:var(--muted);margin-left:2px}
+
+/* scanner */
+#scanner-section{flex:1;position:relative;overflow:hidden;background:#000;
+  display:flex;align-items:center;justify-content:center}
+#reader{width:100%;height:100%}
+#reader video{width:100%!important;height:100%!important;object-fit:cover}
+
+/* mirino */
+#vf{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#vf-box{width:min(70vw,260px);height:min(70vw,260px);position:relative}
+.c{position:absolute;width:26px;height:26px;border-color:var(--gold);border-style:solid;border-width:0}
+.c.tl{top:0;left:0;border-top-width:3px;border-left-width:3px;border-top-left-radius:5px}
+.c.tr{top:0;right:0;border-top-width:3px;border-right-width:3px;border-top-right-radius:5px}
+.c.bl{bottom:0;left:0;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:5px}
+.c.br{bottom:0;right:0;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:5px}
+#sline{position:absolute;left:3px;right:3px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  animation:sl 2s ease-in-out infinite}
+@keyframes sl{0%{top:3px;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:calc(100% - 3px);opacity:0}}
+#hint{position:absolute;bottom:14px;color:rgba(255,255,255,.45);font-size:13px;text-align:center;padding:0 20px}
+
+/* overlay risultato */
+#overlay{position:absolute;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;padding:28px 24px;text-align:center}
+#ov-icon{font-size:80px;line-height:1;margin-bottom:14px}
+#ov-title{font-size:30px;font-weight:700;margin-bottom:6px}
+#ov-name{font-size:22px;color:rgba(255,255,255,.85);margin-bottom:4px}
+#ov-sub{font-size:14px;color:rgba(255,255,255,.5);margin-bottom:24px}
+#ov-detail{background:rgba(255,255,255,.08);border-radius:12px;padding:14px 20px;
+  margin-bottom:24px;width:100%;max-width:300px;font-size:14px;text-align:left;line-height:2}
+#ov-detail strong{color:rgba(255,255,255,.45);font-weight:400;font-size:11px;display:block}
+#btn-ok{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);
+  color:#fff;font-size:17px;font-weight:600;padding:14px 52px;
+  border-radius:99px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* log strip */
+#log-strip{position:absolute;bottom:0;left:0;right:0;padding:4px 8px;pointer-events:none}
+.li{font-size:11px;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:3px;
+  border-left:2px solid var(--ok);margin-bottom:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.7)}
+.li.e{border-left-color:var(--err)}
+
+/* bottom bar */
+#bottom-bar{background:var(--surface);border-top:1px solid rgba(255,255,255,.07);
+  padding:8px 12px max(env(safe-area-inset-bottom),8px);
+  display:flex;gap:8px;flex-shrink:0}
+#manual{flex:1;background:var(--surface2);border:1px solid rgba(255,255,255,.1);
+  color:var(--text);font-size:14px;padding:10px 12px;border-radius:10px;outline:none}
+#manual::placeholder{color:var(--muted)}
+#btn-man{background:var(--gold);color:#0d0d0d;border:none;
+  font-size:13px;font-weight:700;padding:10px 14px;border-radius:10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="header">
+  <h1>🎉 Scanner Accessi</h1>
+  <div class="test-badge">MODALITÀ TEST</div>
+  <div id="cnt"><span id="n-ok">0</span> <span>ingressi</span></div>
+</div>
+
+<div id="scanner-section">
+  <div id="reader"></div>
+  <div id="vf">
+    <div id="vf-box">
+      <div class="c tl"></div><div class="c tr"></div>
+      <div class="c bl"></div><div class="c br"></div>
+      <div id="sline"></div>
+    </div>
+  </div>
+  <div id="hint">Inquadra uno dei QR code di test</div>
+
+  <div id="overlay">
+    <div id="ov-icon"></div>
+    <div id="ov-title"></div>
+    <div id="ov-name"></div>
+    <div id="ov-sub"></div>
+    <div id="ov-detail"></div>
+    <button id="btn-ok" onclick="riprendi()">Continua ›</button>
+  </div>
+
+  <div id="log-strip"></div>
+</div>
+
+<div id="bottom-bar">
+  <input id="manual" type="text" placeholder="Incolla token manualmente…"
+         autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+  <button id="btn-man" onclick="verificaManuale()">OK</button>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ── Database locale di test (sostituisce il server) ──
+const DB = {
+  "test_token_mario_rossi_abc123def456":    {nome:"Mario Rossi",    azienda:"Rossi Srl",        ruolo:"Amministratore", tavolo:"1",   rsvp:"confermato"},
+  "test_token_giulia_bianchi_xyz789ghi012": {nome:"Giulia Bianchi", azienda:"Bianchi & C.",     ruolo:"Dir. commerciale",tavolo:"1",  rsvp:"confermato"},
+  "test_token_luca_verdi_jkl345mno678":     {nome:"Luca Verdi",     azienda:"Verdi Consulting",  ruolo:"Consulente",    tavolo:"2",   rsvp:"confermato"},
+};
+
+let scanAttivo = true;
+let ingressi   = {};   // token → ora ingresso (simula "già entrato")
+let nOk        = 0;
+let log        = [];
+let scanner    = null;
+
+// ── Avvio scanner ──
+async function avvia() {
+  scanner = new Html5Qrcode('reader');
+  const cfg = {
+    fps: 15,
+    qrbox: { width: Math.min(window.innerWidth*.66, 240), height: Math.min(window.innerWidth*.66, 240) },
+    formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    rememberLastUsedCamera: true,
+    showTorchButtonIfSupported: true,
+  };
+  try {
+    await scanner.start({facingMode:'environment'}, cfg, onQr, ()=>{});
+    // rimuovi UI default
+    const dv = document.querySelector('#reader > div');
+    if(dv) dv.style.display='none';
+  } catch(e) {
+    mostraRisultato('err','🎥','Fotocamera non disponibile',
+      'Concedi il permesso alla fotocamera nelle impostazioni del browser.',
+      'Poi ricarica la pagina.');
+  }
+}
+
+function onQr(testo) {
+  if(!scanAttivo) return;
+  scanAttivo = false;
+  verifica(testo.trim());
+}
+
+function verificaManuale() {
+  const v = document.getElementById('manual').value.trim();
+  if(!v) return;
+  document.getElementById('manual').value='';
+  scanAttivo = false;
+  verifica(v);
+}
+
+function verifica(token) {
+  const inv = DB[token];
+  const ora = new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  if(!inv) {
+    mostraRisultato('err','❌','QR non valido',
+      'Il codice non è nei dati di test.','');
+    aggLog('QR non valido','e');
+    vibra([400]);
+    setTimeout(riprendi, 3000);
+    return;
+  }
+
+  if(ingressi[token]) {
+    mostraRisultato('warn','⚠️','Già registrato',
+      inv.nome,
+      `Ingresso già avvenuto alle ${ingressi[token]}`,
+      `<strong>Primo ingresso</strong>${ingressi[token]}`);
+    vibra([200,100,200]);
+    return;
+  }
+
+  // Registra
+  ingressi[token] = ora;
+  nOk++;
+  document.getElementById('n-ok').textContent = nOk;
+
+  mostraRisultato('ok','✅','Accesso consentito',
+    inv.nome,
+    `${inv.azienda} — ${inv.ruolo}`,
+    `<strong>Tavolo</strong>${inv.tavolo}<strong>RSVP</strong>Confermato<strong>Varco</strong>Varco 1<strong>Ora</strong>${ora}`
+  );
+  aggLog(inv.nome,'ok');
+  vibra([100]);
+  setTimeout(riprendi, 4000);
+}
+
+function mostraRisultato(tipo, icon, title, name, sub, detail='') {
+  const ov = document.getElementById('overlay');
+  const bg = {ok:'var(--ok-bg)',err:'var(--err-bg)',warn:'var(--warn-bg)'};
+  ov.style.background = bg[tipo];
+  ov.style.display    = 'flex';
+  document.getElementById('ov-icon').textContent  = icon;
+  document.getElementById('ov-title').textContent = title;
+  document.getElementById('ov-name').textContent  = name;
+  document.getElementById('ov-sub').textContent   = sub;
+  document.getElementById('ov-detail').innerHTML  = detail;
+  const tc = {ok:'var(--ok)',err:'var(--err)',warn:'var(--warn)'};
+  document.getElementById('ov-title').style.color = tc[tipo];
+}
+
+function riprendi() {
+  document.getElementById('overlay').style.display='none';
+  scanAttivo = true;
+}
+
+function aggLog(nome, tipo) {
+  const ora = new Date().toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  log.unshift({nome,tipo,ora});
+  if(log.length>3) log.pop();
+  const strip = document.getElementById('log-strip');
+  strip.innerHTML = log.map(l=>`<div class="li ${l.tipo==='e'?'e':''}">${l.ora} — ${l.nome}</div>`).join('');
+}
+
+function vibra(p) { if(navigator.vibrate) navigator.vibrate(p); }
+
+document.addEventListener('DOMContentLoaded', avvia);
+document.getElementById('manual').addEventListener('keydown', e=>{ if(e.key==='Enter') verificaManuale(); });
+</script>
+</body>
+</html>
